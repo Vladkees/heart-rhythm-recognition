@@ -1,0 +1,51 @@
+{
+  "note": "Перелік файлів для сторінки бенчмарку. Створюється скриптом tools/generate-bench-data.js",
+  "assets": [
+    "assets/csv/clean/rhythms_clean.csv",
+    "assets/csv/noisy/rhythms_noisy.csv",
+    "assets/json/clean/rhythms_clean.json",
+    "assets/json/noisy/rhythms_noisy.json"
+  ],
+  "benchmark": [
+    {
+      "path": "bench-data/csv/rhythms_noisy_0.5MB.csv",
+      "bytes": 503690,
+      "samples": 17668
+    },
+    {
+      "path": "bench-data/csv/rhythms_noisy_1MB.csv",
+      "bytes": 1031554,
+      "samples": 36184
+    },
+    {
+      "path": "bench-data/csv/rhythms_noisy_5MB.csv",
+      "bytes": 5157668,
+      "samples": 180920
+    },
+    {
+      "path": "bench-data/csv/rhythms_noisy_10MB.csv",
+      "bytes": 10316044,
+      "samples": 361842
+    },
+    {
+      "path": "bench-data/json/rhythms_noisy_0.5MB.json",
+      "bytes": 504152,
+      "samples": 8766
+    },
+    {
+      "path": "bench-data/json/rhythms_noisy_1MB.json",
+      "bytes": 1032371,
+      "samples": 17952
+    },
+    {
+      "path": "bench-data/json/rhythms_noisy_5MB.json",
+      "bytes": 5162155,
+      "samples": 89766
+    },
+    {
+      "path": "bench-data/json/rhythms_noisy_10MB.json",
+      "bytes": 10324626,
+      "samples": 179534
+    }
+  ]
+}

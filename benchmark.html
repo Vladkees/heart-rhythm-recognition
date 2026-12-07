@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Бенчмарк і продуктивність</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div>
+      <h1>Бенчмарк і продуктивність</h1>
+      <p class="subtitle">Розпізнавання ритму серця: час навчання, точність і паралельне виконання в пулі Web Worker'ів</p>
+    </div>
+    <div class="header-buttons">
+      <a href="index.html" class="button">← До розпізнавання ритму</a>
+      <button id="helpButton" class="button">Довідка</button>
+    </div>
+  </header>
+
+  <p id="fileModeWarning" class="warning" hidden>
+    Програму відкрито як файл. Бенчмарк виконується в окремих потоках (Web Workers), а браузер не запускає їх
+    для сторінок, відкритих як файл. Запустіть програму через <b>start.bat</b>.
+  </p>
+
+  <main class="layout bench-layout">
+
+    <div class="column">
+
+      <!-- Крок 1: середовище -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Середовище</h2>
+        </div>
+        <p class="hint small">Усі виміри порівнюються лише в однаковому середовищі. Процесор і ОЗП браузер не повідомляє — їх можна вписати, вони потраплять у збережені результати.</p>
+        <table id="envTable" class="info-table"></table>
+        <div class="fields-row">
+          <div class="field">
+            <label for="cpuInput">Процесор</label>
+            <input type="text" id="cpuInput" placeholder="напр. AMD Ryzen 5 5600">
+          </div>
+          <div class="field">
+            <label for="ramInput">Оперативна пам'ять</label>
+            <input type="text" id="ramInput" placeholder="напр. 16 ГБ">
+          </div>
+        </div>
+      </section>
+
+      <!-- Крок 2: експеримент -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. Експеримент</h2>
+        </div>
+        <div class="field">
+          <label for="experimentSelect">Що вимірюємо</label>
+          <select id="experimentSelect"></select>
+        </div>
+        <p id="experimentDescription" class="hint"></p>
+
+        <div id="experimentFields" class="fields-grid"></div>
+
+        <!-- Набори даних для експерименту "Набір даних" -->
+        <div id="groupsPanel" class="sub-panel" hidden>
+          <h3>Набори даних</h3>
+          <p class="hint small">Можна навчати на всій папці assets або на окремих підпапках (формат × якість).</p>
+          <div id="groupsList" class="groups-list"></div>
+          <div class="buttons-row">
+            <button id="defaultGroupsButton" class="button">Папка assets програми</button>
+            <button id="chooseFolderButton" class="button">Вибрати іншу папку…</button>
+          </div>
+          <input type="file" id="folderInput" webkitdirectory hidden>
+          <p id="groupsStatus" class="status"></p>
+        </div>
+
+        <!-- Файли для експерименту "Розмір файлу" -->
+        <div id="filesPanel" class="sub-panel" hidden>
+          <h3>Файли для заміру</h3>
+          <ul id="filesList" class="files-list"></ul>
+          <div class="buttons-row">
+            <button id="defaultFilesButton" class="button">Файли bench-data програми</button>
+            <button id="chooseFilesButton" class="button">Вибрати файли…</button>
+          </div>
+          <input type="file" id="filesInput" accept=".csv,.json" multiple hidden>
+        </div>
+
+        <div class="buttons-row">
+          <button id="runButton" class="button primary grow">Запустити бенчмарк</button>
+          <button id="stopButton" class="button stop">Зупинити</button>
+        </div>
+
+        <div class="progress">
+          <progress id="benchProgress" max="100" value="0"></progress>
+          <span id="progressPercent">0%</span>
+        </div>
+        <p id="progressDetails" class="progress-details">Тут буде видно, скільки роботи виконано (з кожною епохою), скільки минуло і скільки залишилось</p>
+        <p id="runStatus" class="status"></p>
+      </section>
+
+    </div>
+
+    <div class="column">
+
+      <!-- Крок 3: результати -->
+      <section class="card">
+        <div class="card-header">
+          <h2>3. Результати</h2>
+          <select id="historySelect" class="history-select" title="Результати попередніх експериментів"></select>
+        </div>
+
+        <p id="resultsPlaceholder" class="placeholder">Тут з'являться таблиця, графік і висновок, коли бенчмарк завершиться. Кожен замір повторюється кілька разів (за замовчуванням 5), показуються мінімум, максимум, середнє, медіана і стандартне відхилення.</p>
+
+        <div id="resultsContent" hidden>
+          <h3 id="resultsTitle"></h3>
+          <p id="resultsInfo" class="hint small"></p>
+          <p id="conclusion" class="conclusion"></p>
+
+          <div class="chart-controls">
+            <select id="chartSelect" title="Який графік показати"></select>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="benchCanvas" class="bench-canvas"></canvas>
+            <div id="chartTooltip" class="chart-tooltip" hidden></div>
+          </div>
+          <div class="save-row">
+            <label for="formatSelect">Формат зображення</label>
+            <select id="formatSelect">
+              <option value="png">PNG</option>
+              <option value="jpg">JPG</option>
+              <option value="bmp">BMP</option>
+            </select>
+            <button id="saveChartButton" class="button">Зберегти графік</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="resultsTable" class="results-table"></table>
+          </div>
+
+          <div class="buttons-row">
+            <button id="saveCsvButton" class="button">Зберегти таблицю (CSV)</button>
+            <button id="saveJsonButton" class="button">Зберегти результати (JSON)</button>
+            <button id="saveAllButton" class="button">Зберегти всі експерименти (JSON)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Журнал операцій -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Журнал операцій</h2>
+          <div class="buttons-row compact">
+            <button id="saveLogButton" class="button">Зберегти журнал</button>
+            <button id="clearLogButton" class="button">Очистити журнал</button>
+          </div>
+        </div>
+        <p id="logPlaceholder" class="placeholder">Тут записуються запуск пулу потоків, кожен експеримент з параметрами, його тривалість, висновок і помилки</p>
+        <ul id="logList" class="log-list"></ul>
+      </section>
+
+    </div>
+
+  </main>
+
+  <dialog id="helpDialog">
+    <h3>Як користуватись бенчмарком</h3>
+    <ol>
+      <li><b>Експеримент.</b> Виберіть, що вимірювати: вплив розміру файлу, кількості прикладів, епох, швидкості навчання, нейронів, набору даних, кількості потоків, або порівняння способів паралельного навчання.</li>
+      <li><b>Налаштування.</b> Значення параметра, що змінюється, вводяться через кому. Кількість епох і швидкість навчання задаються в полях. «Повторів» — скільки разів повторити кожен замір (не менше 5 для висновків).</li>
+      <li><b>Потоки.</b> Задачі розподіляються між Web Worker'ами. Для замірів часу одного навчання краще 1 потік (задачі не заважають одна одній), для точності — усі ядра (так швидше).</li>
+      <li><b>Запуск.</b> Індикатор показує частку виконаної роботи і оновлюється з кожною епохою навчання. Кнопка «Зупинити» перериває всі потоки.</li>
+      <li><b>Результати.</b> Таблиця (запуски, мінімум, максимум, середнє, медіана, σ), графік і висновок. Графік зберігається в PNG, JPG або BMP, таблиця — у CSV, усі окремі запуски — у JSON.</li>
+    </ol>
+    <p>Кожен запуск відтворюваний: дані, поділ і початкові ваги задаються seed, тому повтор з тими самими налаштуваннями дає ту саму точність (час трохи різниться).</p>
+    <button id="helpCloseButton" class="button">Закрити</button>
+  </dialog>
+
+  <script src="lib/brain.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/bench-core.js"></script>
+  <script src="js/worker-pool.js"></script>
+  <script src="js/save-file.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/bench-chart.js"></script>
+  <script src="js/bench-experiments.js"></script>
+  <script src="js/bench-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Розпізнавання ритму серця</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div>
+      <h1>Розпізнавання ритму серця</h1>
+      <p class="subtitle">Нейронна мережа визначає за 4 інтервалами між ударами серця, чи ритм нормальний, чи це аритмія</p>
+    </div>
+    <div class="header-buttons">
+      <a href="benchmark.html" class="button primary">Бенчмарк і продуктивність</a>
+      <button id="helpButton" class="button">Довідка</button>
+    </div>
+  </header>
+
+  <p id="fileModeWarning" class="warning" hidden>
+    Програму відкрито як файл, тому навчання йде в основному потоці і сторінка може пригальмовувати.
+    Щоб навчання йшло в окремому потоці (Web Worker), запустіть програму через <b>start.bat</b>.
+  </p>
+
+  <main class="layout">
+
+    <div class="column">
+
+      <!-- Крок 1: дані для навчання -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Дані для навчання</h2>
+          <button id="dataInfoButton" class="info-button" title="Інформація про дані" aria-label="Інформація про дані">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="11" x2="12" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="fields-row">
+          <div class="field">
+            <label for="dataTypeSelect">Тип даних</label>
+            <select id="dataTypeSelect">
+              <option value="clean">Чіткі</option>
+              <option value="noisy">З шумом</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="countInput">Прикладів кожного класу</label>
+            <input type="number" id="countInput" min="50" max="5000" step="50" value="300" placeholder="50–5000">
+          </div>
+        </div>
+        <button id="generateButton" class="button primary full-width">Згенерувати дані</button>
+
+        <div class="divider">або</div>
+
+        <!-- Область завантаження: файли можна перетягнути сюди або вибрати кнопками -->
+        <div id="dropZone" class="drop-zone">
+          <strong>Завантажити дані з файлів (CSV, JSON)</strong>
+          <span>Перетягніть файли сюди або виберіть файли чи цілу папку (напр. assets)</span>
+          <div class="drop-zone-buttons">
+            <button id="chooseFilesButton" class="button">Вибрати файли</button>
+            <button id="folderButton" class="button">Вибрати папку</button>
+          </div>
+        </div>
+        <!-- Стандартні поля вибору файлів сховані, їх відкривають кнопки вище -->
+        <input type="file" id="fileInput" accept=".csv,.json" multiple hidden>
+        <input type="file" id="folderInput" webkitdirectory hidden>
+
+        <p id="dataStatus" class="status"></p>
+
+        <p id="dataPlaceholder" class="placeholder">Даних ще немає. Згенеруйте їх або завантажте файли.</p>
+        <table id="dataTable" class="data-table" hidden>
+          <thead>
+            <tr><th>№</th><th>Інт. 1</th><th>Інт. 2</th><th>Інт. 3</th><th>Інт. 4</th><th>Клас</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="buttons-row two-buttons">
+          <button id="saveCsvButton" class="button">Зберегти дані (CSV)</button>
+          <button id="saveJsonButton" class="button">Зберегти дані (JSON)</button>
+        </div>
+      </section>
+
+      <!-- Крок 2: навчання мережі -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. Навчання мережі</h2>
+          <button id="networkInfoButton" class="info-button" title="Інформація про мережу" aria-label="Інформація про мережу">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="11" x2="12" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="fields-row">
+          <div class="field">
+            <label for="hiddenInput">Прихованих нейронів</label>
+            <input type="number" id="hiddenInput" min="2" max="50" value="16" placeholder="2–50">
+          </div>
+          <div class="field">
+            <label for="epochsInput">Кількість епох</label>
+            <input type="number" id="epochsInput" min="10" max="50000" step="100" value="2000" placeholder="10–50000">
+          </div>
+          <div class="field">
+            <label for="learningRateInput">Швидкість навчання</label>
+            <input type="number" id="learningRateInput" min="0.01" max="0.99" step="0.01" value="0.05" placeholder="0.01–0.99">
+          </div>
+        </div>
+        <div class="fields-row">
+          <div class="field">
+            <label for="parallelRunsInput">Мереж одночасно (паралельно)</label>
+            <input type="number" id="parallelRunsInput" min="1" max="12" step="1" value="4" placeholder="1–12">
+          </div>
+        </div>
+        <p id="parallelRunsHint" class="hint small"></p>
+
+        <div class="buttons-row">
+          <button id="trainButton" class="button primary grow">Навчити мережу</button>
+          <button id="stopButton" class="button stop">Зупинити</button>
+        </div>
+
+        <div class="progress">
+          <progress id="trainProgress" max="100" value="0"></progress>
+          <span id="progressPercent">0%</span>
+        </div>
+        <p id="progressDetails" class="progress-details">Тут буде видно поточну епоху, помилку і час навчання</p>
+        <p id="trainStatus" class="status"></p>
+
+        <div class="buttons-row two-buttons">
+          <button id="saveModelButton" class="button">Зберегти модель</button>
+          <button id="loadModelButton" class="button">Завантажити модель</button>
+        </div>
+        <input type="file" id="modelInput" accept=".json" hidden>
+      </section>
+
+    </div>
+
+    <div class="column">
+
+      <!-- Крок 3: розпізнавання -->
+      <section class="card">
+        <div class="card-header">
+          <h2>3. Розпізнавання ритму</h2>
+        </div>
+
+        <p class="hint">Введіть 4 інтервали між сусідніми ударами серця в секундах. Наприклад, 0.80 с відповідає пульсу 75 уд/хв.</p>
+
+        <div class="intervals">
+          <div class="field">
+            <label for="interval1">Інтервал 1, с</label>
+            <input type="text" id="interval1" class="interval-input" inputmode="decimal" placeholder="напр. 0.80">
+          </div>
+          <div class="field">
+            <label for="interval2">Інтервал 2, с</label>
+            <input type="text" id="interval2" class="interval-input" inputmode="decimal" placeholder="напр. 0.82">
+          </div>
+          <div class="field">
+            <label for="interval3">Інтервал 3, с</label>
+            <input type="text" id="interval3" class="interval-input" inputmode="decimal" placeholder="напр. 0.79">
+          </div>
+          <div class="field">
+            <label for="interval4">Інтервал 4, с</label>
+            <input type="text" id="interval4" class="interval-input" inputmode="decimal" placeholder="напр. 0.81">
+          </div>
+        </div>
+
+        <div class="buttons-row">
+          <button id="exampleNormalButton" class="button">Приклад норми</button>
+          <button id="exampleArrhythmiaButton" class="button">Приклад аритмії</button>
+          <button id="clearButton" class="button">Очистити</button>
+          <button id="recognizeButton" class="button primary push-right">Розпізнати</button>
+        </div>
+        <p id="recognizeStatus" class="status"></p>
+
+        <!-- Результат: висновок словами, впевненість мережі і пояснення, чому так -->
+        <div class="result">
+          <p id="resultPlaceholder" class="placeholder">Тут з'явиться результат розпізнавання: норма чи аритмія, наскільки мережа впевнена і чому</p>
+          <div id="resultContent" class="result-content" hidden>
+            <div class="result-top">
+              <div id="resultLabel" class="result-label"></div>
+              <div id="resultConfidence" class="result-confidence"></div>
+            </div>
+            <p id="resultSummary" class="result-summary"></p>
+
+            <!-- Шкала від "точно норма" до "точно аритмія", маркер - відповідь мережі -->
+            <div class="scale">
+              <span class="scale-end normal">Норма</span>
+              <div class="scale-track">
+                <div class="scale-middle"></div>
+                <div id="scaleMarker" class="scale-marker"></div>
+              </div>
+              <span class="scale-end arrhythmia">Аритмія</span>
+            </div>
+
+            <ul id="resultReasons" class="result-reasons"></ul>
+
+            <details class="result-details">
+              <summary>Як мережа дійшла висновку (докладно)</summary>
+              <table id="resultDetailsTable" class="info-table"></table>
+            </details>
+            <p id="resultTime" class="result-time"></p>
+          </div>
+        </div>
+
+        <div class="card-header chart-header">
+          <h3>Графік ритму</h3>
+          <button id="chartInfoButton" class="info-button" title="Інформація про графік" aria-label="Інформація про графік">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="11" x2="12" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <canvas id="chartCanvas" width="900" height="320"></canvas>
+
+        <div class="save-row">
+          <label for="formatSelect">Формат зображення</label>
+          <select id="formatSelect">
+            <option value="png">PNG</option>
+            <option value="jpg">JPG</option>
+            <option value="bmp">BMP</option>
+          </select>
+          <button id="saveChartButton" class="button">Зберегти графік</button>
+        </div>
+      </section>
+
+      <!-- Журнал операцій -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Журнал операцій</h2>
+          <div class="buttons-row compact">
+            <button id="saveLogButton" class="button">Зберегти журнал</button>
+            <button id="clearLogButton" class="button">Очистити журнал</button>
+          </div>
+        </div>
+        <p id="logPlaceholder" class="placeholder">Тут записуються всі дії програми: генерація і завантаження даних, навчання, розпізнавання, збереження файлів</p>
+        <ul id="logList" class="log-list"></ul>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Вікно з інформацією (вміст заповнюється з app.js) -->
+  <dialog id="infoDialog">
+    <h3 id="infoTitle"></h3>
+    <table id="infoTable" class="info-table"></table>
+    <button id="infoCloseButton" class="button">Закрити</button>
+  </dialog>
+
+  <!-- Довідка -->
+  <dialog id="helpDialog">
+    <h3>Як користуватись програмою</h3>
+    <ol>
+      <li><b>Дані.</b> Натисніть «Згенерувати дані» або завантажте файли CSV / JSON (можна вибрати цілу папку, наприклад <code>assets</code> або одну з її підпапок).</li>
+      <li><b>Навчання.</b> Задайте кількість епох, швидкість навчання і скільки мереж навчати одночасно, натисніть «Навчити мережу». Мережі навчаються паралельно в окремих потоках (Web Workers), програма бере найточнішу на перевірочних даних. Індикатор показує, скільки епох уже пройдено.</li>
+      <li><b>Розпізнавання.</b> Введіть 4 інтервали (від 0.25 до 2 с) або натисніть «Приклад норми» / «Приклад аритмії», потім «Розпізнати».</li>
+      <li><b>Результат.</b> Програма пише висновок («Норма» або «Аритмія»), наскільки мережа впевнена (у відсотках і словами: висока, середня, низька) і пояснює, наскільки відрізняються інтервали.</li>
+      <li><b>Збереження.</b> Графік зберігається у PNG, JPG або BMP. Також можна зберегти дані, навчену модель і журнал.</li>
+    </ol>
+    <p><b>Інтервал</b> — час між двома сусідніми ударами серця. У нормі інтервали майже однакові, при аритмії вони помітно відрізняються.</p>
+    <p><b>Формат CSV:</b> у кожному рядку 4 інтервали і клас, напр. <code>0.81,0.80,0.83,0.82,normal</code>. Клас: <code>normal</code> або <code>arrhythmia</code>.</p>
+    <p>Кнопки <b>(i)</b> показують додаткову інформацію про дані, мережу і графік.</p>
+    <p><b>Бенчмарк і продуктивність</b> (кнопка вгорі) — окрема сторінка, де можна виміряти час навчання і точність для різної кількості даних, епох, швидкостей навчання, нейронів і потоків.</p>
+    <button id="helpCloseButton" class="button">Закрити</button>
+  </dialog>
+
+  <script src="lib/brain.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/bench-core.js"></script>
+  <script src="js/worker-pool.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/save-file.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
